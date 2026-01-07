@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pawfect Store | Shop & Cart</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        heading: ['"Fredoka"', 'sans-serif'],
+                        body: ['"Nunito"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            light: '#FFF5F0', 
+                            DEFAULT: '#FF8E6E', 
+                            dark: '#FF6B4A',
+                        },
+                        secondary: '#FCDDEC',
+                        accent: '#A0E8AF',
+                        dark: '#2D2A26',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #FF8E6E; border-radius: 4px; }
+        
+        /* Cart Slide Animation */
+        .cart-open { transform: translateX(0%); }
+        .cart-closed { transform: translateX(100%); }
+        
+        /* Toast Animation */
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast { animation: slideIn 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="font-body text-dark bg-brand-light antialiased overflow-x-hidden">
+
+    <div id="toast-container" class="fixed top-24 right-5 z-[60] flex flex-col gap-3"></div>
+
+    <div class="bg-brand text-white text-center py-2 text-sm font-bold tracking-wide">
+        🎉 FREE SHIPPING ON ORDERS OVER $50 - USE CODE: PAWFECT25
+    </div>
+
+    <nav class="sticky top-0 z-40 bg-white/90 backdrop-blur-md shadow-sm">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="#" onclick="showSection('home')" class="text-3xl font-heading font-semibold text-brand-dark flex items-center gap-2">
+                <i class="fa-solid fa-paw"></i> Pawfect
+            </a>
+
+            <div class="hidden md:flex items-center space-x-8 font-bold text-gray-600">
+                <button onclick="showSection('home')" class="hover:text-brand transition">Home</button>
+                <button onclick="showSection('shop', 'all')" class="hover:text-brand transition">Shop All</button>
+                <button onclick="showSection('shop', 'dog')" class="hover:text-brand transition">Dogs</button>
+                <button onclick="showSection('shop', 'cat')" class="hover:text-brand transition">Cats</button>
+            </div>
+
+            <div class="flex items-center gap-6">
+                <button class="text-xl hover:text-brand transition relative" onclick="toggleCart()">
+                    <i class="fa-solid fa-cart-shopping"></i>
+                    <span id="cart-badge" class="absolute -top-2 -right-2 bg-brand-dark text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center opacity-0 transition-opacity duration-300">0</span>
+                </button>
+                <button class="md:hidden text-2xl text-dark"><i class="fa-solid fa-bars"></i></button>
+            </div>
+        </div>
+    </nav>
+
+    <main id="main-content">
+        </main>
+
+    <div id="cart-overlay" onclick="toggleCart()" class="fixed inset-0 bg-black/50 z-40 hidden transition-opacity opacity-0"></div>
+    <div id="cart-sidebar" class="fixed top-0 right-0 h-full w-full md:w-[450px] bg-white z-50 shadow-2xl cart-closed transition-transform duration-300 flex flex-col">
+        
+        <div class="p-6 border-b border-gray-100 flex justify-between items-center bg-brand-light">
+            <h2 class="text-2xl font-heading font-bold flex items-center gap-2">
+                Your Cart <span class="text-sm bg-brand text-white px-2 py-0.5 rounded-full" id="cart-count-header">0</span>
+            </h2>
+            <button onclick="toggleCart()" class="text-gray-400 hover:text-red-500 text-xl"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div id="cart-items" class="flex-1 overflow-y-auto p-6 space-y-6">
+            <div class="text-center py-20">
+                <div class="text-6xl mb-4">😿</div>
+                <p class="text-gray-500 font-bold">Your cart is empty.</p>
+                <button onclick="toggleCart(); showSection('shop', 'all')" class="mt-4 text-brand font-bold underline">Start Shopping</button>
+            </div>
+        </div>
+
+        <div class="p-6 border-t border-gray-100 bg-white">
+            <div class="flex justify-between mb-2 text-gray-500 text-sm">
+                <span>Subtotal</span>
+                <span id="cart-subtotal">$0.00</span>
+            </div>
+            <div class="flex justify-between mb-4 text-gray-500 text-sm">
+                <span>Shipping</span>
+                <span class="text-green-500 font-bold">Free</span>
+            </div>
+            <div class="flex justify-between mb-6 text-xl font-bold text-dark">
+                <span>Total</span>
+                <span id="cart-total">$0.00</span>
+            </div>
+            <button onclick="checkout()" class="w-full bg-brand hover:bg-brand-dark text-white py-4 rounded-xl font-bold shadow-lg shadow-brand/20 transition transform hover:-translate-y-1">
+                Checkout Now
+            </button>
+        </div>
+    </div>
+
+    <footer class="bg-white pt-16 pb-8 border-t border-gray-100 mt-12">
+        <div class="max-w-7xl mx-auto px-6 text-center">
+            <a href="#" class="text-3xl font-heading font-semibold text-brand-dark inline-block mb-4">
+                <i class="fa-solid fa-paw"></i> Pawfect
+            </a>
+            <div class="flex justify-center gap-6 mb-8 text-gray-400">
+                <i class="fa-brands fa-instagram hover:text-brand cursor-pointer text-xl"></i>
+                <i class="fa-brands fa-facebook hover:text-brand cursor-pointer text-xl"></i>
+                <i class="fa-brands fa-tiktok hover:text-brand cursor-pointer text-xl"></i>
+            </div>
+            <p class="text-gray-400 text-sm">&copy; 2025 Pawfect Store. Built with 🧡 for pets.</p>
+        </div>
+    </footer>
+
+    <script>
+        // --- DATA ---
+        const products = [
+            {
+                id: 1,
+                name: "Rubber Chew Bone",
+                category: "dog",
+                price: 12.99,
+                image: "https://images.unsplash.com/photo-1576201836106-db1758fd1c97?auto=format&fit=crop&w=600&q=80",
+                badge: "Bestseller"
+            },
+            {
+                id: 2,
+                name: "Luxury Cat Tower",
+                category: "cat",
+                price: 89.99,
+                image: "https://images.unsplash.com/photo-1545249390-6bdfa2aeb034?auto=format&fit=crop&w=600&q=80",
+                badge: "New"
+            },
+            {
+                id: 3,
+                name: "Organic Dog Treats",
+                category: "dog",
+                price: 8.50,
+                image: "https://images.unsplash.com/photo-1585846888147-3fe14c130048?auto=format&fit=crop&w=600&q=80",
+                badge: "Vegan"
+            },
+            {
+                id: 4,
+                name: "Comfy Donut Bed",
+                category: "dog",
+                price: 45.00,
+                image: "https://images.unsplash.com/photo-1591946614720-90a587da4a36?auto=format&fit=crop&w=600&q=80",
+                badge: null
+            },
+            {
+                id: 5,
+                name: "Feather Wand",
+                category: "cat",
+                price: 6.99,
+                image: "https://images.unsplash.com/photo-1623366302587-b38b1ddaefd9?auto=format&fit=crop&w=600&q=80",
+                badge: null
+            },
+            {
+                id: 6,
+                name: "Leather Collar",
+                category: "dog",
+                price: 24.50,
+                image: "https://images.unsplash.com/photo-1601758228041-f3b2795255f1?auto=format&fit=crop&w=600&q=80",
+                badge: "Premium"
+            },
+            {
+                id: 7,
+                name: "Automatic Feeder",
+                category: "cat",
+                price: 55.00,
+                image: "https://images.unsplash.com/photo-1589924691195-41432c84c161?auto=format&fit=crop&w=600&q=80",
+                badge: "Tech"
+            },
+            {
+                id: 8,
+                name: "Squeaky Plushie",
+                category: "dog",
+                price: 14.99,
+                image: "https://images.unsplash.com/photo-1535930749574-1399327ce78f?auto=format&fit=crop&w=600&q=80",
+                badge: null
+            }
+        ];
+
+        let cart = [];
+
+        // --- APP STATE ---
+        function init() {
+            showSection('home');
+        }
+
+        // --- ROUTING / VIEWS ---
+        function showSection(section, filter = 'all') {
+            const main = document.getElementById('main-content');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            if (section === 'home') {
+                main.innerHTML = `
+                    <header class="relative overflow-hidden mb-12">
+                        <div class="max-w-7xl mx-auto px-6 py-12 md:py-20 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+                            <div class="order-2 md:order-1 text-center md:text-left animate-fade-in-up">
+                                <span class="bg-secondary text-brand-dark px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-4 inline-block">New Collection</span>
+                                <h1 class="text-5xl md:text-7xl font-heading font-semibold leading-tight mb-6 text-dark">
+                                    Joy for your <br><span class="text-brand">Furry Friend</span>
+                                </h1>
+                                <p class="text-lg text-gray-600 mb-8">Premium organic treats, durable toys, and cozy beds designed for happy tails.</p>
+                                <button onclick="showSection('shop', 'all')" class="bg-brand hover:bg-brand-dark text-white px-8 py-4 rounded-full font-bold text-lg shadow-lg shadow-brand/30 transition transform hover:-translate-y-1">
+                                    Shop Now
+                                </button>
+                            </div>
+                            <div class="order-1 md:order-2 relative">
+                                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-white rounded-full z-0 opacity-60 blur-xl"></div>
+                                <img src="https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=800&q=80" class="relative z-10 w-full drop-shadow-2xl hover:scale-105 transition duration-500">
+                            </div>
+                        </div>
+                    </header>
+                    
+                    <section class="max-w-7xl mx-auto px-6 pb-20">
+                        <div class="flex justify-between items-center mb-8">
+                            <h2 class="text-3xl font-heading font-semibold">Featured Favorites</h2>
+                            <button onclick="showSection('shop', 'all')" class="text-brand font-bold">View All &rarr;</button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                            ${products.slice(0, 4).map(product => createProductCard(product)).join('')}
+                        </div>
+                    </section>
+                `;
+            } else if (section === 'shop') {
+                const filteredProducts = filter === 'all' 
+                    ? products 
+                    : products.filter(p => p.category === filter);
+
+                main.innerHTML = `
+                    <section class="max-w-7xl mx-auto px-6 py-12">
+                        <div class="text-center mb-12">
+                            <h1 class="text-4xl font-heading font-bold mb-4">Shop Our Collection</h1>
+                            <div class="flex justify-center gap-4">
+                                <button onclick="showSection('shop', 'all')" class="px-6 py-2 rounded-full font-bold transition ${filter === 'all' ? 'bg-brand text-white' : 'bg-white text-gray-500 hover:bg-gray-100'}">All</button>
+                                <button onclick="showSection('shop', 'dog')" class="px-6 py-2 rounded-full font-bold transition ${filter === 'dog' ? 'bg-brand text-white' : 'bg-white text-gray-500 hover:bg-gray-100'}">Dogs</button>
+                                <button onclick="showSection('shop', 'cat')" class="px-6 py-2 rounded-full font-bold transition ${filter === 'cat' ? 'bg-brand text-white' : 'bg-white text-gray-500 hover:bg-gray-100'}">Cats</button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                            ${filteredProducts.map(product => createProductCard(product)).join('')}
+                        </div>
+                    </section>
+                `;
+            }
+        }
+
+        // --- COMPONENTS ---
+        function createProductCard(product) {
+            return `
+                <div class="bg-white rounded-3xl p-4 shadow-sm hover:shadow-xl transition duration-300 group h-full flex flex-col">
+                    <div class="relative h-64 bg-gray-100 rounded-2xl overflow-hidden mb-4">
+                        ${product.badge ? `<span class="absolute top-3 left-3 bg-brand text-white text-xs font-bold px-2 py-1 rounded-md z-10">${product.badge}</span>` : ''}
+                        <img src="${product.image}" alt="${product.name}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+                    </div>
+                    <h3 class="font-bold text-lg mb-1">${product.name}</h3>
+                    <p class="text-gray-500 text-sm mb-3 capitalize">${product.category}</p>
+                    <div class="mt-auto flex justify-between items-center">
+                        <span class="text-xl font-bold text-brand-dark">$${product.price.toFixed(2)}</span>
+                        <button onclick="addToCart(${product.id})" class="bg-dark text-white w-10 h-10 rounded-full hover:bg-brand transition flex items-center justify-center shadow-lg transform active:scale-90">
+                            <i class="fa-solid fa-plus"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- CART LOGIC ---
+        function toggleCart() {
+            const sidebar = document.getElementById('cart-sidebar');
+            const overlay = document.getElementById('cart-overlay');
+            
+            if (sidebar.classList.contains('cart-closed')) {
+                sidebar.classList.remove('cart-closed');
+                sidebar.classList.add('cart-open');
+                overlay.classList.remove('hidden');
+                setTimeout(() => overlay.classList.remove('opacity-0'), 10); // Fade in
+            } else {
+                sidebar.classList.remove('cart-open');
+                sidebar.classList.add('cart-closed');
+                overlay.classList.add('opacity-0');
+                setTimeout(() => overlay.classList.add('hidden'), 300); // Wait for transition
+            }
+        }
+
+        function addToCart(id) {
+            const product = products.find(p => p.id === id);
+            const existingItem = cart.find(item => item.id === id);
+
+            if (existingItem) {
+                existingItem.qty++;
+            } else {
+                cart.push({ ...product, qty: 1 });
+            }
+
+            updateCartUI();
+            showToast(`Added ${product.name} to cart! 🐾`);
+            
+            // Auto open cart if first item
+            if(cart.length === 1 && cart[0].qty === 1) {
+                // toggleCart(); 
+            }
+        }
+
+        function removeFromCart(id) {
+            cart = cart.filter(item => item.id !== id);
+            updateCartUI();
+        }
+
+        function changeQty(id, change) {
+            const item = cart.find(item => item.id === id);
+            if (item) {
+                item.qty += change;
+                if (item.qty <= 0) removeFromCart(id);
+                else updateCartUI();
+            }
+        }
+
+        function updateCartUI() {
+            const cartItemsContainer = document.getElementById('cart-items');
+            const badge = document.getElementById('cart-badge');
+            const headerCount = document.getElementById('cart-count-header');
+            const subtotalEl = document.getElementById('cart-subtotal');
+            const totalEl = document.getElementById('cart-total');
+
+            // Update Badge
+            const totalQty = cart.reduce((acc, item) => acc + item.qty, 0);
+            badge.innerText = totalQty;
+            headerCount.innerText = totalQty;
+            badge.style.opacity = totalQty > 0 ? '1' : '0';
+
+            // Calculate Totals
+            const subtotal = cart.reduce((acc, item) => acc + (item.price * item.qty), 0);
+            subtotalEl.innerText = `$${subtotal.toFixed(2)}`;
+            totalEl.innerText = `$${subtotal.toFixed(2)}`;
+
+            // Render Items
+            if (cart.length === 0) {
+                cartItemsContainer.innerHTML = `
+                    <div class="text-center py-20 flex flex-col items-center">
+                        <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center text-4xl mb-4">🦴</div>
+                        <p class="text-gray-500 font-bold text-lg">Your cart is empty.</p>
+                        <p class="text-gray-400 text-sm">Looks like you haven't added any treats yet.</p>
+                        <button onclick="toggleCart(); showSection('shop', 'all')" class="mt-6 bg-brand text-white px-6 py-2 rounded-full font-bold hover:bg-brand-dark transition">Browse Shop</button>
+                    </div>
+                `;
+            } else {
+                cartItemsContainer.innerHTML = cart.map(item => `
+                    <div class="flex gap-4 items-center">
+                        <img src="${item.image}" class="w-20 h-20 rounded-xl object-cover bg-gray-50">
+                        <div class="flex-1">
+                            <h4 class="font-bold text-dark text-sm">${item.name}</h4>
+                            <p class="text-brand font-bold">$${item.price.toFixed(2)}</p>
+                            <div class="flex items-center gap-3 mt-2">
+                                <button onclick="changeQty(${item.id}, -1)" class="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200">-</button>
+                                <span class="text-sm font-bold w-4 text-center">${item.qty}</span>
+                                <button onclick="changeQty(${item.id}, 1)" class="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200">+</button>
+                            </div>
+                        </div>
+                        <button onclick="removeFromCart(${item.id})" class="text-gray-300 hover:text-red-500 transition">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function checkout() {
+            if (cart.length === 0) return;
+            alert('🎉 Order Placed! Thank you for shopping at Pawfect. Your pets will love it!');
+            cart = [];
+            updateCartUI();
+            toggleCart();
+        }
+
+        // --- UTILS ---
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'bg-dark text-white px-6 py-3 rounded-xl shadow-xl flex items-center gap-3 toast transform transition-all duration-300';
+            toast.innerHTML = `<i class="fa-solid fa-circle-check text-green-400"></i> <span class="font-bold text-sm">${message}</span>`;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Init App
+        init();
+
+    </script>
+</body>
+</html>
